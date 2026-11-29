@@ -4,6 +4,7 @@
 #include "common/memory-pool.h"
 #include "exchange/matching-engine/matcher/me-order.h"
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 using namespace Common;
@@ -62,9 +63,10 @@ namespace Exchange{
                     buckets_[b].overflow--;
             }
         private:
-            // To experiment with: 64 bytes each per book. The fuller the row, the further an order
-            // walks from its start bucket.
+            // 64 bytes each, 128 KB per book. The fewer buckets, the further the orders of a full
+            // book walk from their start bucket.
             static constexpr std::size_t BUCKETS = 2048;
+            static_assert(std::has_single_bit(BUCKETS), "Bucket numbers wrap with a mask, BUCKETS has to be a power of two.");
 
             // One place.
             struct Element{
@@ -95,11 +97,11 @@ namespace Exchange{
             // the golden ratio, made odd, spaces the clients evenly.
             static constexpr std::size_t CLIENT_STEP = static_cast<std::size_t>(BUCKETS / 1.6180339887) | 1;
             static auto startBucket(ClientId client_id, OrderId client_order_id) noexcept -> std::size_t{
-                return (client_order_id + client_id * CLIENT_STEP) % BUCKETS;
+                return (client_order_id + client_id * CLIENT_STEP) & (BUCKETS - 1);
             }
             // The row is a ring: the first bucket follows the last.
             static auto nextBucket(std::size_t bucket) noexcept -> std::size_t{
-                return (bucket + 1) % BUCKETS;
+                return (bucket + 1) & (BUCKETS - 1);
             }
 
             OrderPool& order_pool_;
