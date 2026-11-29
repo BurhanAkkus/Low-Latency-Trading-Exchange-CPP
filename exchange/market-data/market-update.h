@@ -42,12 +42,14 @@ namespace Exchange{
     }
 
     struct MEMarketUpdate{
-        MarketUpdateType type_{MarketUpdateType::INVALID};
+        // 8-byte fields first, in MEOrder's order, so each sits on an 8-byte offset of the struct.
+        // The 1-byte ones last.
+        Price price_{Price_INVALID};
+        Qty qty_{Qty_INVALID};
         OrderId order_id_{OrderId_INVALID};
         TickerId ticker_id_{TickerId_INVALID};
         Side side_{Side::INVALID};
-        Price price_{Price_INVALID};
-        Qty qty_{Qty_INVALID};
+        MarketUpdateType type_{MarketUpdateType::INVALID};
         auto toString() const {
             std::stringstream ss;
             ss << "MEMarketUpdate"

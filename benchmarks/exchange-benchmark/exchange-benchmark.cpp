@@ -130,7 +130,8 @@ namespace {
         const auto o = live[k];
         live[k] = live.back();
         live.pop_back();
-        request = {ClientRequestType::CANCEL, o.order_id, o.ticker_id, o.client_id, o.price, 0, o.side};
+        request = {.price_ = o.price, .qty_ = 0, .client_id_ = o.client_id, .order_id_ = o.order_id,
+            .ticker_id_ = o.ticker_id, .side_ = o.side, .type_ = ClientRequestType::CANCEL};
         r.cancel_index[o.client_id][o.order_id] = static_cast<uint32_t>(i);
       } else {
         const ClientId c = 1 + rng() % cfg.clients;
@@ -142,7 +143,8 @@ namespace {
         const Price price = cfg.price_min + rng() % (cfg.price_max - cfg.price_min + 1);
         const Qty qty = 1 + rng() % cfg.qty_max;
         const Side side = (rng() % 2) ? Side::BUY : Side::SELL;
-        request = {ClientRequestType::NEW, order_id, ticker_id, c, price, qty, side};
+        request = {.price_ = price, .qty_ = qty, .client_id_ = c, .order_id_ = order_id,
+            .ticker_id_ = ticker_id, .side_ = side, .type_ = ClientRequestType::NEW};
         live.push_back({c, order_id, ticker_id, side, price});
         r.new_index[c].push_back(static_cast<uint32_t>(i));
         r.cancel_index[c].push_back(NONE);

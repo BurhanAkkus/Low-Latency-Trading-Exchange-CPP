@@ -60,7 +60,7 @@ namespace Exchange {
   auto SnapshotSynthesizer::publishSnapshot() -> void {
     size_t snapshot_size = 0;
     const MDPMarketUpdate start_market_update{snapshot_size++, 
-      {MarketUpdateType::SNAPSHOT_START, last_inc_seq_num_}};
+      {.order_id_ = last_inc_seq_num_, .type_ = MarketUpdateType::SNAPSHOT_START}};
     logger_.log("%:% %() % %\n", __FILE__, __LINE__, __FUNCTION__,getCurrentTimeStr(&time_str_), start_market_update.toString());
     snapshot_socket_.send(&start_market_update, sizeof(MDPMarketUpdate));
     for (size_t ticker_id = 0; ticker_id < ticker_orders_.size(); ++ticker_id) {
@@ -83,7 +83,7 @@ namespace Exchange {
       }
     }
     // After every ticker: the snapshot ends once.
-    const MDPMarketUpdate end_market_update{snapshot_size++, {MarketUpdateType::SNAPSHOT_END, last_inc_seq_num_}};
+    const MDPMarketUpdate end_market_update{snapshot_size++, {.order_id_ = last_inc_seq_num_, .type_ = MarketUpdateType::SNAPSHOT_END}};
     logger_.log("%:% %() % %\n", __FILE__, __LINE__, __FUNCTION__,
       getCurrentTimeStr(&time_str_), end_market_update.toString());
     snapshot_socket_.send(&end_market_update, sizeof(MDPMarketUpdate));

@@ -29,13 +29,15 @@ namespace Exchange{
     }
 
     struct MEClientRequest{
-        ClientRequestType type_ = ClientRequestType::INVALID;
-        OrderId order_id_ = OrderId_INVALID;
-        TickerId ticker_id_ = TickerId_INVALID;
-        ClientId client_id_ = ClientId_INVALID;
+        // 8-byte fields first, in MEOrder's order, so each sits on an 8-byte offset of the struct.
+        // The 1-byte ones last.
         Price price_ = Price_INVALID;
         Qty qty_ = Qty_INVALID;
+        ClientId client_id_ = ClientId_INVALID;
+        OrderId order_id_ = OrderId_INVALID;
+        TickerId ticker_id_ = TickerId_INVALID;
         Side side_ = Side::INVALID;
+        ClientRequestType type_ = ClientRequestType::INVALID;
         auto toString() const noexcept{
             std::stringstream ss;
             ss << "MEClientRequest";
