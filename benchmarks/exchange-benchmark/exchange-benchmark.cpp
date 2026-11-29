@@ -119,7 +119,8 @@ namespace {
       if (!orders.empty() && orders.front().due <= requests_of[c]) {
         const auto o = orders.front();
         orders.pop_front();
-        request = {ClientRequestType::CANCEL, o.order_id, o.ticker_id, c, o.price, 0, o.side};
+        request = {.price_ = o.price, .qty_ = 0, .client_id_ = c, .order_id_ = o.order_id,
+            .ticker_id_ = o.ticker_id, .side_ = o.side, .type_ = ClientRequestType::CANCEL};
         r.cancel_index[c][o.order_id] = static_cast<uint32_t>(i);
       } else {
         const OrderId order_id = r.new_index[c].size();
@@ -130,7 +131,8 @@ namespace {
         const Price price = cfg.price_min + rng() % (cfg.price_max - cfg.price_min + 1);
         const Qty qty = 1 + rng() % cfg.qty_max;
         const Side side = (rng() % 2) ? Side::BUY : Side::SELL;
-        request = {ClientRequestType::NEW, order_id, ticker_id, c, price, qty, side};
+        request = {.price_ = price, .qty_ = qty, .client_id_ = c, .order_id_ = order_id,
+            .ticker_id_ = ticker_id, .side_ = side, .type_ = ClientRequestType::NEW};
         orders.push_back({order_id, ticker_id, side, price, requests_of[c] + cfg.order_lifetime});
         r.new_index[c].push_back(static_cast<uint32_t>(i));
         r.cancel_index[c].push_back(NONE);
