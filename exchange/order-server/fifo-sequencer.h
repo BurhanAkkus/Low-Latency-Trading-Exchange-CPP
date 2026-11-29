@@ -41,19 +41,21 @@ namespace Exchange{
                     (recv_time_ < rhs.recv_time_));
             }
         };
+        // Every request: the queue, how many are waiting, the logger and the callback.
         ClientRequestLFQueue* incoming_requests_{nullptr};
+        size_t poll_results_size_{0};
         // The order server's, for TRACE.
         Logger* logger_{nullptr};
         // Called while the request queue is full. The engine frees request slots only while it
         // can write its responses, so the order server keeps reading them here, otherwise both
         // threads wait for each other forever (lf-queue.h caveat 2).
         std::function<void()> while_full_;
-        std::string time_str_;
         // ToDo - improvement
         // sort only the times from the poll results.
         // Instantiate the objects directly in the client_requests queue instead of here.
         std::array<RecvTimeClientRequest, ME_MAX_PENDING_REQUESTS> poll_results_;
-        size_t poll_results_size_{0};
+        // Only for log lines.
+        std::string time_str_;
         void publishOutputs() noexcept;
     };
 }

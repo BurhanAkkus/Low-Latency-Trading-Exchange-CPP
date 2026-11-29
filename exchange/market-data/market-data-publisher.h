@@ -28,15 +28,18 @@ namespace Exchange {
             snapshot_synthesizer_ = nullptr;
         }
         private:
-        std::thread* thread_ = nullptr;
-        size_t next_inc_seq_num_ = 1;
+        // Every update: the engine's queue, the sequence number, where the update goes.
         MEMarketUpdateLFQueue *outgoing_md_updates_{nullptr};
-        MDPMarketUpdateLFQueue snapshot_md_updates_;
+        size_t next_inc_seq_num_ = 1;
+        SnapshotSynthesizer *snapshot_synthesizer_ = nullptr;
         std::atomic<bool> run_{false};
-        std::string time_str_;
+        // Before incremental_socket_, which keeps a reference to it.
         Logger logger_;
         Common::McastSocket incremental_socket_;
-        SnapshotSynthesizer *snapshot_synthesizer_ = nullptr;
+        MDPMarketUpdateLFQueue snapshot_md_updates_;
+        // Only at start and stop.
+        std::thread* thread_ = nullptr;
+        std::string time_str_;
         auto run() noexcept -> void;
     };
 }

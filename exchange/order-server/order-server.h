@@ -21,19 +21,23 @@ namespace Exchange{
         auto start(int core_id = -1) noexcept -> void;
         auto stop() noexcept -> void;
         private:
-        std::atomic<bool> run_;
-        std::thread* thread_ = nullptr;
-        const std::string iface_;
-        const int port_ = 0;;
+        // Every pass: the queues.
         ClientRequestLFQueue* client_requests_{nullptr};
         ClientResponseLFQueue* client_responses_{nullptr};
-        std::string time_str_;
-        Logger logger_;
-        std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_outgoing_seq_num_;
+        std::atomic<bool> run_;
+        // Per client, by client id.
         std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_expected_seq_num_;
+        std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_outgoing_seq_num_;
         std::array<TCPSocket*,ME_MAX_NUM_CLIENTS> client_to_port_;
+        // Before tcp_server_ and fifo_sequencer_, which keep a reference to it.
+        Logger logger_;
         TCPServer tcp_server_;
         FIFOSequencer fifo_sequencer_;
+        // Only at start and stop.
+        const std::string iface_;
+        const int port_ = 0;;
+        std::thread* thread_ = nullptr;
+        std::string time_str_;
         
         auto recvCallback(TCPSocket *socket, Nanos rx_time) noexcept {
             // logger_.log("%:% %() % Received socket:% len:% rx:%\n", __FILE__,
