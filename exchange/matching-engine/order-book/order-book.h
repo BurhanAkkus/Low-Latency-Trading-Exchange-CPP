@@ -28,22 +28,17 @@ namespace Exchange{
         void add (ClientId client_id, OrderId client_order_id, Side side, Price price, Qty qty) noexcept;
         void cancel (ClientId client_id, OrderId client_order_id) noexcept;
         private:
+        // Every request: where its responses go, the ids, the heads, the order pool and the
+        // response and market update being written.
         MatchingEngine* matching_engine_;
-        //ToDo - Improvement - Benchmark
-        // Single array of orders. 
-        // hold the crossover.
-        // Preserve the invariant head of bid < head of ask.
-        // Valid price range is [1, ME_MAX_PRICE_LEVELS]. Levels 0 and ME_MAX_PRICE_LEVELS + 1
-        // are the sentinel levels (see the level bits below).
-        std::array<MEOrdersAtPrice, ME_MAX_PRICE_LEVELS + 2> sell_orders;
-        std::array<MEOrdersAtPrice, ME_MAX_PRICE_LEVELS + 2> buy_orders;
-        // The only orders on the sentinel levels, linked to themselves. An ask above and a bid below
-        // every valid price never match, so the best order is never null: the matching loops stop
-        // at them when a side runs out.
-        MEOrder ask_sentinel_order_;
-        MEOrder bid_sentinel_order_;
+        TickerId ticker_id_;
+        OrderId next_market_order_id_ = 0;
         uint64_t head_of_bid_ = 0;
         uint64_t head_of_ask_ = ME_MAX_PRICE_LEVELS + 1;
+        MemoryPool<MEOrder, ME_MAX_RESTING_ORDERS> order_memory_pool_;
+        MEClientResponse client_response_;
+        MEMarketUpdate market_update_;
+        // When a price level fills or empties.
         // Bit p is set while price level p has orders, used to find the next head when the head
         // level empties. Bit 0 (bids) and bit ME_MAX_PRICE_LEVELS + 1 (asks) are sentinels, always
         // set: the head search always finds a bit, and finding the sentinel means the side is
@@ -51,12 +46,22 @@ namespace Exchange{
         using LevelBits = std::array<uint64_t, (ME_MAX_PRICE_LEVELS + 1) / 64 + 1>;
         LevelBits ask_levels_{};
         LevelBits bid_levels_{};
+        // The big ones, after the fields above so those share as few cache lines as possible.
         RestingOrders resting_orders_{order_memory_pool_};
-        MemoryPool<MEOrder, ME_MAX_RESTING_ORDERS> order_memory_pool_;
-        TickerId ticker_id_;
-        OrderId next_market_order_id_ = 0;
-        MEClientResponse client_response_;
-        MEMarketUpdate market_update_;
+        //ToDo - Improvement - Benchmark
+        // Single array of orders. 
+        // hold the crossover.
+        // Preserve the invariant head of bid < head of ask.
+        // Valid price range is [1, ME_MAX_PRICE_LEVELS]. Levels 0 and ME_MAX_PRICE_LEVELS + 1
+        // are the sentinel levels (see the level bits above).
+        std::array<MEOrdersAtPrice, ME_MAX_PRICE_LEVELS + 2> sell_orders;
+        std::array<MEOrdersAtPrice, ME_MAX_PRICE_LEVELS + 2> buy_orders;
+        // The only orders on the sentinel levels, linked to themselves. An ask above and a bid below
+        // every valid price never match, so the best order is never null: the matching loops stop
+        // at them when a side runs out.
+        MEOrder ask_sentinel_order_;
+        MEOrder bid_sentinel_order_;
+        // Only for the destructor's log line.
         Logger* logger_ = nullptr;
         std::string time_str_;
 
