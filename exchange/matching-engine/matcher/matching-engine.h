@@ -41,16 +41,20 @@ namespace Exchange{
         private:
         //ToDo
         // Alignment
+        // Every request: the queues, the outputs not published yet, the books, and run_, which
+        // the loop reads every time round.
         ClientRequestLFQueue* incoming_requests_ = nullptr;
         ClientResponseLFQueue* outgoing_responses_ = nullptr;
         MEMarketUpdateLFQueue* outgoing_market_updates_ = nullptr;
-        std::atomic<bool> run_{false};
-        Logger logger_;
-        std::string time_str_;
-        std::thread* thread_ = nullptr;
-        std::array<MEOrderBook*,ME_MAX_TICKERS> ticker_order_book_;
         size_t pending_client_responses_{0};
         size_t pending_market_updates_{0};
+        std::array<MEOrderBook*,ME_MAX_TICKERS> ticker_order_book_;
+        std::atomic<bool> run_{false};
+        // On its own cache lines: TRACE writes to it on the hot path.
+        Logger logger_;
+        // Only at start and stop.
+        std::thread* thread_ = nullptr;
+        std::string time_str_;
     };
 
     // Defined in the header so the order book can inline them.

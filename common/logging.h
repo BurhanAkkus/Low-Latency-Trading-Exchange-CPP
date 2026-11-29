@@ -32,13 +32,17 @@ namespace Common{
     };
 
     class Logger final{
+        // The logger thread's: the file, and running_, which it checks every time round. Away
+        // from pending_, which the writing thread changes on every log().
         std::ofstream os_;
-        const std::string file_name_;
-        LFQueue<LogElement, LOG_QUEUE_SIZE> log_q_;
         std::atomic<bool> running_= {true};
-        std::thread * logger_thread_ = nullptr;
+        // Between the two threads, its two ends on cache lines of their own.
+        LFQueue<LogElement, LOG_QUEUE_SIZE> log_q_;
         // Elements written by the current log() call but not published yet. Producer only.
         size_t pending_ = 0;
+        // Only at start and stop.
+        const std::string file_name_;
+        std::thread * logger_thread_ = nullptr;
 
         auto flushQueue() noexcept {
             while (true) {
