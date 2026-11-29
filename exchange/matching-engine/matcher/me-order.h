@@ -2,7 +2,6 @@
 #include "common/types.h"
 #include "common/constants.h"
 #include <sstream>
-#include <map>
 using namespace Common;
 
 namespace Exchange{
@@ -38,7 +37,4 @@ namespace Exchange{
   struct MEOrdersAtPrice{
     MEOrder* first_order_ = nullptr;
   };
-  //ToDo
-  // implement allocators utilizing memoryPool.
-  using OrdersAtPriceMap = std::map<Price,MEOrdersAtPrice*>;
 }
