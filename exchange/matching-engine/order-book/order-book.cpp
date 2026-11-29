@@ -23,16 +23,18 @@ namespace Exchange{
     void MEOrderBook::add(ClientId client_id, OrderId client_order_id, Side side, Price price, Qty qty) noexcept{
         // send accepted ClientResponse
         if(resting_orders_.find(client_id, client_order_id) != nullptr){
-            client_response_ = {ClientResponseType::REJECTED,
-                client_id, ticker_id_, client_order_id,
-                OrderId_INVALID, side, price, 0, 0};
+            client_response_ = {.price_ = price, .exec_qty_ = 0, .left_qty_ = 0,
+                .client_id_ = client_id, .client_order_id_ = client_order_id,
+                .market_order_id_ = OrderId_INVALID, .ticker_id_ = ticker_id_,
+                .side_ = side, .type_ = ClientResponseType::REJECTED};
             matching_engine_->sendClientResponse(&client_response_);
             return;
         }
         const auto new_market_order_id = getNextOrderId();
-        client_response_ = {ClientResponseType::ACCEPTED,
-            client_id, ticker_id_, client_order_id,
-            new_market_order_id, side, price, 0, qty};
+        client_response_ = {.price_ = price, .exec_qty_ = 0, .left_qty_ = qty,
+            .client_id_ = client_id, .client_order_id_ = client_order_id,
+            .market_order_id_ = new_market_order_id, .ticker_id_ = ticker_id_,
+            .side_ = side, .type_ = ClientResponseType::ACCEPTED};
         matching_engine_->sendClientResponse(&client_response_);
         if(side == Side::SELL){
             addSellOrder(client_id,client_order_id,price,qty, new_market_order_id);
@@ -72,9 +74,8 @@ namespace Exchange{
             resting_orders_.insert(order);
             // END_MEASURE(Exchange_MEOrderBook_addOrder, (*logger_));
             // send market update.
-            market_update_ = {MarketUpdateType::ADD,
-                new_market_order_id, ticker_id_, Side::SELL, price,
-                leaves_qty};
+            market_update_ = {.price_ = price, .qty_ = leaves_qty, .order_id_ = new_market_order_id,
+                .ticker_id_ = ticker_id_, .side_ = Side::SELL, .type_ = MarketUpdateType::ADD};
             matching_engine_->sendMarketUpdate(&market_update_);
         }
     }   
@@ -109,9 +110,8 @@ namespace Exchange{
             resting_orders_.insert(order);
             // END_MEASURE(Exchange_MEOrderBook_addOrder, (*logger_));
             // send market update.
-            market_update_ = {MarketUpdateType::ADD,
-                new_market_order_id, ticker_id_, Side::BUY, price,
-                leaves_qty};
+            market_update_ = {.price_ = price, .qty_ = leaves_qty, .order_id_ = new_market_order_id,
+                .ticker_id_ = ticker_id_, .side_ = Side::BUY, .type_ = MarketUpdateType::ADD};
             matching_engine_->sendMarketUpdate(&market_update_);
         }
     }
@@ -128,26 +128,26 @@ namespace Exchange{
             best_offer->qty_ -= fill;
             // send client responses.
             // aggressor
-            client_response_ = {ClientResponseType::FILLED,
-                client_id, ticker_id_, client_order_id,
-                new_market_order_id, Side::BUY, best_offer->price_, fill, qty };
+            client_response_ = {.price_ = best_offer->price_, .exec_qty_ = fill, .left_qty_ = qty,
+                .client_id_ = client_id, .client_order_id_ = client_order_id,
+                .market_order_id_ = new_market_order_id, .ticker_id_ = ticker_id_,
+                .side_ = Side::BUY, .type_ = ClientResponseType::FILLED};
             matching_engine_->sendClientResponse(&client_response_);
             // passive
-            client_response_ = {ClientResponseType::FILLED,
-                best_offer->client_id_, ticker_id_, best_offer->client_order_id_,
-                best_offer ->market_order_id_ , Side::SELL, best_offer->price_, fill, best_offer->qty_};
+            client_response_ = {.price_ = best_offer->price_, .exec_qty_ = fill, .left_qty_ = best_offer->qty_,
+                .client_id_ = best_offer->client_id_, .client_order_id_ = best_offer->client_order_id_,
+                .market_order_id_ = best_offer->market_order_id_, .ticker_id_ = ticker_id_,
+                .side_ = Side::SELL, .type_ = ClientResponseType::FILLED};
             matching_engine_->sendClientResponse(&client_response_);
             // Trade Happened
-            market_update_ = {MarketUpdateType::TRADE,
-                OrderId_INVALID, best_offer->ticker_id_, Side::BUY,
-                best_offer->price_, fill};
+            market_update_ = {.price_ = best_offer->price_, .qty_ = fill, .order_id_ = OrderId_INVALID,
+                .ticker_id_ = best_offer->ticker_id_, .side_ = Side::BUY, .type_ = MarketUpdateType::TRADE};
             matching_engine_->sendMarketUpdate(&market_update_);
 
             // Passive order completely filled.
             if(best_offer->qty_ == 0){
-                market_update_ = {MarketUpdateType::CANCEL,
-                    best_offer->market_order_id_, ticker_id_, Side::SELL,
-                    best_offer->price_, 0};
+                market_update_ = {.price_ = best_offer->price_, .qty_ = 0, .order_id_ = best_offer->market_order_id_,
+                    .ticker_id_ = ticker_id_, .side_ = Side::SELL, .type_ = MarketUpdateType::CANCEL};
                 matching_engine_->sendMarketUpdate(&market_update_);
                 // START_MEASURE(Exchange_MEOrderBook_removeOrder);
                 resting_orders_.erase(best_offer);
@@ -168,9 +168,8 @@ namespace Exchange{
                 // END_MEASURE(Exchange_MEOrderBook_removeOrder, (*logger_));
             }
             else{
-                market_update_ = {MarketUpdateType::MODIFY,
-                    best_offer->market_order_id_, ticker_id_, Side::SELL,
-                    best_offer->price_,best_offer->qty_ };
+                market_update_ = {.price_ = best_offer->price_, .qty_ = best_offer->qty_, .order_id_ = best_offer->market_order_id_,
+                    .ticker_id_ = ticker_id_, .side_ = Side::SELL, .type_ = MarketUpdateType::MODIFY};
                 matching_engine_->sendMarketUpdate(&market_update_);
             }
             // END_MEASURE(Exchange_MEOrderBook_match, (*logger_));
@@ -192,26 +191,26 @@ namespace Exchange{
             best_offer->qty_ -= fill;
             // send client responses.
             // aggressor
-            client_response_ = {ClientResponseType::FILLED,
-                client_id, ticker_id_, client_order_id,
-                new_market_order_id, Side::SELL, best_offer->price_, fill, qty };
+            client_response_ = {.price_ = best_offer->price_, .exec_qty_ = fill, .left_qty_ = qty,
+                .client_id_ = client_id, .client_order_id_ = client_order_id,
+                .market_order_id_ = new_market_order_id, .ticker_id_ = ticker_id_,
+                .side_ = Side::SELL, .type_ = ClientResponseType::FILLED};
             matching_engine_->sendClientResponse(&client_response_);
             // passive
-            client_response_ = {ClientResponseType::FILLED,
-                best_offer->client_id_, ticker_id_, best_offer->client_order_id_,
-                best_offer ->market_order_id_ , Side::BUY, best_offer->price_, fill, best_offer->qty_};
+            client_response_ = {.price_ = best_offer->price_, .exec_qty_ = fill, .left_qty_ = best_offer->qty_,
+                .client_id_ = best_offer->client_id_, .client_order_id_ = best_offer->client_order_id_,
+                .market_order_id_ = best_offer->market_order_id_, .ticker_id_ = ticker_id_,
+                .side_ = Side::BUY, .type_ = ClientResponseType::FILLED};
             matching_engine_->sendClientResponse(&client_response_);
             // Trade Happened
-            market_update_ = {MarketUpdateType::TRADE,
-                OrderId_INVALID, best_offer->ticker_id_, Side::SELL,
-                best_offer->price_, fill};
+            market_update_ = {.price_ = best_offer->price_, .qty_ = fill, .order_id_ = OrderId_INVALID,
+                .ticker_id_ = best_offer->ticker_id_, .side_ = Side::SELL, .type_ = MarketUpdateType::TRADE};
             matching_engine_->sendMarketUpdate(&market_update_);
 
             // Passive order completely filled.
             if(best_offer->qty_ == 0){
-                market_update_ = {MarketUpdateType::CANCEL,
-                    best_offer->market_order_id_, ticker_id_, Side::BUY,
-                    best_offer->price_, 0};
+                market_update_ = {.price_ = best_offer->price_, .qty_ = 0, .order_id_ = best_offer->market_order_id_,
+                    .ticker_id_ = ticker_id_, .side_ = Side::BUY, .type_ = MarketUpdateType::CANCEL};
                 matching_engine_->sendMarketUpdate(&market_update_);
                 // START_MEASURE(Exchange_MEOrderBook_removeOrder);
                 resting_orders_.erase(best_offer);
@@ -232,9 +231,8 @@ namespace Exchange{
                 // END_MEASURE(Exchange_MEOrderBook_removeOrder, (*logger_));
             }
             else{
-                market_update_ = {MarketUpdateType::MODIFY,
-                    best_offer->market_order_id_, ticker_id_, Side::BUY,
-                    best_offer->price_,best_offer->qty_ };
+                market_update_ = {.price_ = best_offer->price_, .qty_ = best_offer->qty_, .order_id_ = best_offer->market_order_id_,
+                    .ticker_id_ = ticker_id_, .side_ = Side::BUY, .type_ = MarketUpdateType::MODIFY};
                 matching_engine_->sendMarketUpdate(&market_update_);
             }
             // END_MEASURE(Exchange_MEOrderBook_match, (*logger_));
@@ -250,19 +248,20 @@ namespace Exchange{
     void MEOrderBook::cancel(ClientId client_id, OrderId client_order_id) noexcept{
         auto order = resting_orders_.find(client_id, client_order_id);
         if(UNLIKELY(order == nullptr)){
-            client_response_ = {ClientResponseType::CANCEL_REJECTED,
-                client_id, ticker_id_,client_order_id,
-                OrderId_INVALID , Side::INVALID, Price_INVALID, Qty_INVALID, Qty_INVALID};
+            client_response_ = {.price_ = Price_INVALID, .exec_qty_ = Qty_INVALID, .left_qty_ = Qty_INVALID,
+                .client_id_ = client_id, .client_order_id_ = client_order_id,
+                .market_order_id_ = OrderId_INVALID, .ticker_id_ = ticker_id_,
+                .side_ = Side::INVALID, .type_ = ClientResponseType::CANCEL_REJECTED};
             matching_engine_->sendClientResponse(&client_response_);
             return;
         }
-        client_response_ = {ClientResponseType::CANCELED,
-            order->client_id_, ticker_id_, order->client_order_id_,
-            order ->market_order_id_ , order->side_, order->price_, 0, 0};
+        client_response_ = {.price_ = order->price_, .exec_qty_ = 0, .left_qty_ = 0,
+            .client_id_ = order->client_id_, .client_order_id_ = order->client_order_id_,
+            .market_order_id_ = order->market_order_id_, .ticker_id_ = ticker_id_,
+            .side_ = order->side_, .type_ = ClientResponseType::CANCELED};
         matching_engine_->sendClientResponse(&client_response_);
-        market_update_ = {MarketUpdateType::CANCEL,
-            order->market_order_id_,ticker_id_, order->side_,
-            order->price_, 0};
+        market_update_ = {.price_ = order->price_, .qty_ = 0, .order_id_ = order->market_order_id_,
+            .ticker_id_ = ticker_id_, .side_ = order->side_, .type_ = MarketUpdateType::CANCEL};
         matching_engine_->sendMarketUpdate(&market_update_);
         // START_MEASURE(Exchange_MEOrderBook_removeOrder);
         if(order->side_ == Side::BUY){ 

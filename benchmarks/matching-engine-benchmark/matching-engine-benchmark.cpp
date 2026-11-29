@@ -177,7 +177,8 @@ int main(int argc, char** argv) {
       const Price price = cfg.price_min + rng() % (cfg.price_max - cfg.price_min + 1);
       const Qty qty = 1 + rng() % 100;
       const Side side = (rng() % 2) ? Side::BUY : Side::SELL;
-      request = {ClientRequestType::NEW, order_id, ticker_id, client_id, price, qty, side};
+      request = {.price_ = price, .qty_ = qty, .client_id_ = client_id, .order_id_ = order_id,
+          .ticker_id_ = ticker_id, .side_ = side, .type_ = ClientRequestType::NEW};
       new_orders.push_back(request);
     }
     return request;
