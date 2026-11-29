@@ -61,14 +61,14 @@ namespace Exchange{
         auto send(Slot slot, const void* data, size_t len) noexcept -> void;
 
         private:
-        std::function<bool(Slot slot, const OMClientRequest& request)> recv_callback_;
-        std::function<void()> recv_finished_callback_;
-        Logger& logger_;
-        std::string time_str_;
-        std::unique_ptr<SharedRegion<OrderChannels>> region_;
+        // Every pass.
         // The region's OrderChannels in this process, as the socket kept it: one load per use,
         // not region_'s pointer and then its base address.
         OrderChannels* channels_ = nullptr;
+        std::function<bool(Slot slot, const OMClientRequest& request)> recv_callback_;
+        std::function<void()> recv_finished_callback_;
+        Logger& logger_;
+        size_t connected_count_ = 0;
         // The last changes_ seen: the slots' states are rescanned when it moves.
         uint32_t seen_changes_ = 0;
         // One byte per slot, the sends check it.
@@ -76,7 +76,6 @@ namespace Exchange{
         // The CONNECTED slots in slot order, the only ones the pass looks at. Rebuilt from slots_
         // when a slot becomes CONNECTED or stops being it.
         std::array<Slot, ME_MAX_NUM_CLIENTS> connected_{};
-        size_t connected_count_ = 0;
         // The pass's phase 1 lists the clients that wrote something, phase 2 reads them.
         struct ToRead{
             size_t slot_;
@@ -84,8 +83,12 @@ namespace Exchange{
             size_t written_;
         };
         std::array<ToRead, ME_MAX_NUM_CLIENTS> to_read_;
+        // When clients connect and disconnect.
         // DROPPED or CLOSED since the last poll(), it drops them.
         std::vector<Slot> disconnected_;
+        // Only at start and stop.
+        std::unique_ptr<SharedRegion<OrderChannels>> region_;
+        std::string time_str_;
 
         // Reads the slot's requests from read up to written, its ring's counters as the pass
         // loaded them, and calls recv_callback_ with each. False if recv_callback_ had no room for
