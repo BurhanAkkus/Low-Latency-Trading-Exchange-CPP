@@ -60,12 +60,14 @@ namespace Exchange{
         auto dropped() const noexcept { return dropped_; }
 
         private:
-        Logger& logger_;
-        std::string time_str_;
+        // Every send.
         std::unique_ptr<SharedRegion<MarketDataChannel>> channel_;
         // Zeroed: its pages are in before the first update.
         std::vector<char> pending_ = std::vector<char>(PENDING_BUFFER_SIZE);
         size_t next_send_valid_index_ = 0;
         size_t dropped_ = 0;
+        // Only at start.
+        Logger& logger_;
+        std::string time_str_;
     };
 }

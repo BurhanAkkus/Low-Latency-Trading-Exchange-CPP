@@ -58,35 +58,40 @@ namespace Exchange{
         auto start(int core_id = -1) noexcept -> void;
         auto stop() noexcept -> void;
         private:
-        std::atomic<bool> run_;
-        std::thread* thread_ = nullptr;
-        // const std::string iface_;
-        // const int port_ = 0;;
+        // Every pass: the queues and this pass's batch.
         ClientRequestLFQueue* client_requests_{nullptr};
         ClientResponseLFQueue* client_responses_{nullptr};
-        std::string time_str_;
-        Logger logger_;
-        std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_outgoing_seq_num_;
-        std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_expected_seq_num_;
-        // Shared memory in place of TCP (the TCP version is on main).
-        // std::array<TCPSocket*,ME_MAX_NUM_CLIENTS> client_to_port_;
-        // TCPServer tcp_server_;
-        // Each client's slot, NO_SLOT until its first request.
-        std::array<Slot,ME_MAX_NUM_CLIENTS> client_to_port_;
-        ShmServer server_;
         // Requests go straight into the request queue and are sorted there 
         // This pass's requests, in the request queue's slots after the published ones: batch_ is
         // the first, pending_ how many. recvFinishedCallback() sorts and publishes them.
         ClientRequestLFQueue::Unpublished batch_;
         size_t pending_ = 0;
-        // Their sort keys (batchKey()), by offset, and the first one's send time. A full batch is
-        // published in the middle of a pass, the rest starts the next one.
-        std::array<uint64_t, ME_MAX_PENDING_REQUESTS> keys_;
-        static_assert(ME_MAX_PENDING_REQUESTS <= BATCH_OFFSET_MASK + 1, "A key holds the offset in the batch.");
+        // The batch's first request's send time, see keys_.
         uint64_t first_send_tsc_ = 0;
         // Slots after these known to be free, counted down per request: at 0 the queue is asked
         // again.
         size_t free_slots_ = 0;
+        std::atomic<bool> run_;
+        // Per client, by client id.
+        std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_expected_seq_num_;
+        std::array<size_t, ME_MAX_NUM_CLIENTS> cid_next_outgoing_seq_num_;
+        // Shared memory in place of TCP (the TCP version is on main).
+        // const std::string iface_;
+        // const int port_ = 0;;
+        // std::array<TCPSocket*,ME_MAX_NUM_CLIENTS> client_to_port_;
+        // TCPServer tcp_server_;
+        // Each client's slot, NO_SLOT until its first request.
+        std::array<Slot,ME_MAX_NUM_CLIENTS> client_to_port_;
+        // The batch's sort keys (batchKey()), by offset. A full batch is published in the middle
+        // of a pass, the rest starts the next one.
+        std::array<uint64_t, ME_MAX_PENDING_REQUESTS> keys_;
+        static_assert(ME_MAX_PENDING_REQUESTS <= BATCH_OFFSET_MASK + 1, "A key holds the offset in the batch.");
+        // Before server_, which keeps a reference to it.
+        Logger logger_;
+        ShmServer server_;
+        // Only at start and stop.
+        std::thread* thread_ = nullptr;
+        std::string time_str_;
 
         // One request, read from the slot's ring. False if the request queue has no room for
         // it: it stays in the ring. No rx_time as with TCP: each request carries its client's
